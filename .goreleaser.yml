@@ -1,0 +1,73 @@
+version: 2
+
+project_name: diskclean
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: diskclean
+    main: .
+    binary: diskclean
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_
+      {{- if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_
+      {{- .Arch }}
+    files:
+      - README.md
+      - LICENSE*
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^chore:"
+      - "^test:"
+      - "^ci:"
+
+release:
+  github:
+    owner: markcipolla
+    name: diskclean
+  draft: false
+  prerelease: auto
+
+brews:
+  - name: diskclean
+    repository:
+      owner: markcipolla
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    homepage: "https://github.com/markcipolla/diskclean"
+    description: "Interactive disk cleanup TUI for Docker, Dokploy and Ubuntu servers."
+    license: "MIT"
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "brew: bump {{ .ProjectName }} to {{ .Tag }}"
+    install: |
+      bin.install "diskclean"
+    test: |
+      system "#{bin}/diskclean", "--version"
